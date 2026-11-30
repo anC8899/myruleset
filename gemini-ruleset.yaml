@@ -1,0 +1,24 @@
+# Egern 远程规则集：Gemini 专用
+# 配合主配置中的 rule_set 引用使用：
+#   - rule_set:
+#       match: "https://你的直链/gemini-ruleset.yaml"
+#       policy: PROXY
+#       update_interval: 86400
+
+domain_suffix_set:
+  # Gemini 网页版
+  - gemini.google.com
+  - bard.google.com
+  - alkalimakersuite-pa.clients6.google.com
+  # Google AI Studio
+  - aistudio.google.com
+  - makersuite.google.com
+  - ai.google.dev
+  # Gemini API
+  - generativelanguage.googleapis.com
+  - vertexai.googleapis.com
+  # Google 登录链路
+  - accounts.google.com
+  - oauth2.googleapis.com
+  - myaccount.google.com
+
