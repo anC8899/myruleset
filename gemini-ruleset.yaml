@@ -21,4 +21,4 @@ domain_suffix_set:
   - accounts.google.com
   - oauth2.googleapis.com
   - myaccount.google.com
-
+  - gemini.gstatic.com
