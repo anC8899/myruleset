@@ -12,26 +12,19 @@ domain_suffix_set:
   - alkalimakersuite-pa.clients6.google.com
   - alkalicore-pa.clients6.google.com
   - webchannel-alkalimakersuite-pa.clients6.google.com
-  - jnn-pa.googleapis.com
   - waa-pa.clients6.google.com
   - ogads-pa.clients6.google.com
-  - optimizationguide-pa.googleapis.com
   # Google AI Studio
   - aistudio.google.com
   - makersuite.google.com
   - ai.google.dev
-  # Gemini API
-  - generativelanguage.googleapis.com
-  - generativeai.googleapis.com
-  - vertexai.googleapis.com
-  - aiplatform.googleapis.com
+  # googleapis.com 通用：任意前缀都走代理
+  - googleapis.com
   # Google 登录链路
   - accounts.google.com
-  - oauth2.googleapis.com
   - myaccount.google.com
   - gemini.gstatic.com
   # 静态资源
   - ssl.gstatic.com
   - www.gstatic.com
   - apis.google.com
-  - www.googleapis.com
