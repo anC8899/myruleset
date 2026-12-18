@@ -266,18 +266,166 @@ async function checkClaude() {
 }
 
 async function checkGemini() {
+  // 先看首页：能明确判可用/地区限制就直接返回
   try {
-    const res = await request({ url: "https://gemini.google.com" });
+    const res = await request({ url: "https://gemini.google.com", timeout: 5 });
     if (/unsupported_country|not (?:currently )?available in (?:your|this) (?:country|region)/i.test(res.body))
       return no();
-    if (res.status !== 200) return unknown();
-    const region = country(res.body.match(/,\s*2,\s*1,\s*200,\s*"([A-Z]{2,3})"/)?.[1]);
-    const available = /456(?:31641|17354),\s*null,\s*true/.test(res.body);
-    if (GEMINI_REGIONS.has(region) || available) return ok(region);
-    return no();
-  } catch (_) {
-    return unknown();
+    if (res.status === 200) {
+      const region = country(res.body.match(/,\s*2,\s*1,\s*200,\s*"([A-Z]{2,3})"/)?.[1]);
+      const available = /456(?:31641|17354),\s*null,\s*true/.test(res.body);
+      if (GEMINI_REGIONS.has(region) || available) return ok(region);
+    }
+  } catch (_) {}
+  // 首页在脚本环境里常因响应头过大/超时拿不到（浏览器里打开却正常），
+  // 改用匿名 RPC 真发一句话验证：让 Gemini 回复一个随机校验词。
+  // 判据参考 HotKids/Rules media-check 的匿名兜底，免登录、免密钥。
+  return checkGeminiAnonymous();
+}
+
+async function checkGeminiAnonymous() {
+  const origin = "https://gemini.google.com";
+  const token =
+    "CHECK_" +
+    Math.floor(Math.random() * 0x100000000)
+      .toString(16)
+      .padStart(8, "0")
+      .toUpperCase();
+
+  const rpc = (path, payload, headers = {}, timeout = 12) =>
+    request({
+      url: origin + path,
+      method: "POST",
+      timeout,
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded;charset=utf-8",
+        ...headers,
+      },
+      body: "f.req=" + encodeURIComponent(JSON.stringify(payload)),
+    }).catch(() => null);
+
+  const framesOf = (res) => {
+    if (!res || res.status !== 200 || res.body.length > 524288) return [];
+    const frames = [];
+    for (const line of res.body.split(/\r?\n/)) {
+      if (!line.trim().startsWith("[[")) continue;
+      try {
+        const chunk = JSON.parse(line);
+        if (Array.isArray(chunk))
+          frames.push(
+            ...chunk.filter((f) => Array.isArray(f) && f[0] === "wrb.fr")
+          );
+      } catch (_) {}
+    }
+    return frames;
+  };
+
+  const input = Array(97).fill(null);
+  input[0] = [
+    "Reply with exactly " + token + " and nothing else.",
+    0,
+    null,
+    [],
+    null,
+    null,
+    0,
+  ];
+  input[1] = ["en"];
+  input[2] = ["", "", "", null, null, null, null, null, null, ""];
+  const fields = {
+    6: [1], 7: 1, 10: 1, 11: 0, 17: [[0]], 18: 0, 27: 1, 30: [4],
+    41: [1], 53: 0, 61: [], 68: 2, 79: 1, 80: 1, 91: 0, 96: 1,
+  };
+  for (const key of Object.keys(fields)) input[Number(key)] = fields[key];
+  input[59] = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
+    .replace(/[xy]/g, (c) => {
+      const r = Math.floor(Math.random() * 16);
+      return (c === "x" ? r : (r & 3) | 8).toString(16);
+    })
+    .toUpperCase();
+
+  const [reply, geo] = await Promise.all([
+    rpc(
+      "/_/BardChatUi/data/assistant.lamda.BardFrontendService/StreamGenerate?hl=en&rt=c&_reqid=" +
+        (Date.now() % 1000000),
+      [null, JSON.stringify(input)],
+      { Referer: origin + "/", "X-Same-Domain": "1" }
+    ),
+    rpc(
+      "/_/BardChatUi/data/batchexecute?rpcids=K4WWud&hl=en&rt=c&source-path=%2Fapp",
+      [[["K4WWud", JSON.stringify([[0], ["en-US"]]), null, "generic"]]],
+      {},
+      4
+    ),
+  ]);
+
+  let matched = false;
+  const errors = [];
+  for (const frame of framesOf(reply)) {
+    if (Array.isArray(frame[5]))
+      errors.push(...frame[5].filter(Number.isInteger));
+    if (frame[1] !== null || typeof frame[2] !== "string") continue;
+    try {
+      const data = JSON.parse(frame[2]);
+      if (!Array.isArray(data) || !Array.isArray(data[4])) continue;
+      for (const candidate of data[4]) {
+        if (
+          Array.isArray(candidate) &&
+          typeof candidate[0] === "string" &&
+          /^rc_[a-zA-Z0-9_-]+$/.test(candidate[0]) &&
+          Array.isArray(candidate[1]) &&
+          typeof candidate[1][0] === "string" &&
+          candidate[1][0].trim() === token
+        )
+          matched = true;
+      }
+    } catch (_) {}
   }
+  if (!matched || errors.length) return unknown();
+
+  // 地区仅用于显示：从地区 RPC 的国家名映射 ISO 码
+  let region = "";
+  const locations = framesOf(geo).filter((f) => f[1] === "K4WWud");
+  if (
+    locations.length === 1 &&
+    typeof locations[0][2] === "string" &&
+    !locations[0][5]?.length
+  ) {
+    try {
+      const data = JSON.parse(locations[0][2]);
+      const row = Array.isArray(data) && data[0];
+      if (
+        Array.isArray(row) &&
+        row[1] === "SWML_DESCRIPTION_FROM_YOUR_INTERNET_ADDRESS" &&
+        typeof row[0] === "string" &&
+        row[0].length <= 160
+      ) {
+        const name = row[0].split(",").pop().trim();
+        region =
+          country(name) ||
+          {
+            "united states": "US",
+            usa: "US",
+            "united states of america": "US",
+            "united kingdom": "GB",
+            uk: "GB",
+            "hong kong": "HK",
+            japan: "JP",
+            singapore: "SG",
+            taiwan: "TW",
+          }[name.toLowerCase()] ||
+          "";
+        if (!region && typeof Intl !== "undefined" && Intl.DisplayNames) {
+          const names = new Intl.DisplayNames(["en"], { type: "region" });
+          region =
+            [...GEMINI_REGIONS].find(
+              (code) => names.of(code).toLowerCase() === name.toLowerCase()
+            ) || "";
+        }
+      }
+    } catch (_) {}
+  }
+  return ok(region);
 }
 
 async function checkYouTube() {
@@ -317,7 +465,7 @@ async function withRetry(fn) {
         withRetry(checkDisney),
         withRetry(checkChatGPT),
         withRetry(checkClaude),
-        withRetry(checkGemini),
+        checkGemini(),
         withRetry(checkYouTube),
       ]);
 
