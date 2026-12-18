@@ -5,4 +5,4 @@
 ExitPanel = title="🌐 出口检测", content="点击刷新检测", style=info, script-name=exit-panel, update-interval=-1
 
 [Script]
-exit-panel = type=generic, script-path=https://raw.githubusercontent.com/anC8899/myruleset/main/egern-exit-panel/exit-panel.js, script-update-interval=86400, timeout=30
+exit-panel = type=generic, script-path=https://raw.githubusercontent.com/anC8899/myruleset/main/egern-exit-panel/exit-panel.js?v=2, script-update-interval=3600, timeout=30

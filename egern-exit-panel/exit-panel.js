@@ -51,10 +51,11 @@ function request({ url, method = "GET", headers = {}, body = null, timeout = TIM
   });
 }
 
-const ok = (region) => ({ icon: "✅", text: region || "" });
+// 状态点：🟢 可用 / 🟡 部分可用 / 🔴 不可用 / ⚪ 没测出来
+const ok = (region) => ({ icon: "🟢", text: region || "" });
 const partial = (text) => ({ icon: "🟡", text });
-const no = () => ({ icon: "❌", text: "" });
-const unknown = () => ({ icon: "❓", text: "" });
+const no = () => ({ icon: "🔴", text: "" });
+const unknown = () => ({ icon: "⚪", text: "" });
 
 function flag(cc) {
   if (!cc || !/^[A-Z]{2}$/.test(cc)) return "🌐";
@@ -108,28 +109,30 @@ async function checkExit() {
   if (main) {
     const cc = country(main.countryCode);
     const type = main.hosting
-      ? "机房"
+      ? "🏢 机房"
       : main.mobile
-        ? "移动网络"
+        ? "📱 移动网络"
         : main.proxy
-          ? "代理"
-          : "宽带";
-    title = `${flag(cc)} 出口 ${cc}${main.city ? " · " + main.city : ""}`;
-    lines.push(`${main.query} · ${type}${main.isp ? " · " + main.isp : ""}`);
+          ? "🛡️ 代理"
+          : "🏠 宽带";
+    title = `${flag(cc)} ${main.city || cc} · ${cc}`;
+    lines.push(`🛜 ${main.query}`);
+    lines.push(`${type}${main.isp ? " · " + main.isp : ""}`);
   } else if (who) {
     const cc = country(who.country_code);
-    title = `${flag(cc)} 出口 ${cc}${who.city ? " · " + who.city : ""}`;
-    lines.push(`${who.ip}${who.connection?.isp ? " · " + who.connection.isp : ""}`);
+    title = `${flag(cc)} ${who.city || cc} · ${cc}`;
+    lines.push(`🛜 ${who.ip}`);
+    if (who.connection?.isp) lines.push(`🏢 ${who.connection.isp}`);
   } else {
-    lines.push("出口 IP 没测出来（刷新再试）");
+    lines.push("🛜 出口 IP 没测出来，刷新再试");
   }
 
   // IPv6 出口和主出口不是同一个时，多显示一行
   if (main && who && who.ip && who.ip.includes(":") && main.query !== who.ip) {
     const cc = country(who.country_code);
     const short =
-      who.ip.length > 24 ? who.ip.slice(0, 24) + "…" : who.ip;
-    lines.push(`IPv6 ${flag(cc)} ${cc}${who.city ? " " + who.city : ""} · ${short}`);
+      who.ip.length > 22 ? who.ip.slice(0, 22) + "…" : who.ip;
+    lines.push(`🌐 IPv6 ${flag(cc)} ${cc}${who.city ? " " + who.city : ""} · ${short}`);
   }
 
   return { title, lines };
@@ -300,7 +303,7 @@ async function checkYouTube() {
 // 没测出来时自动重试一次（线路抖动很常见），明确可用/不可用不重试
 async function withRetry(fn) {
   const first = await fn();
-  return first.icon === "❓" ? fn() : first;
+  return first.icon === "⚪" ? fn() : first;
 }
 
 // ---------- 主流程 ----------
@@ -318,29 +321,44 @@ async function withRetry(fn) {
         withRetry(checkYouTube),
       ]);
 
-    const cell = (name, r) => `${name} ${r.icon}${r.text ? " " + r.text : ""}`;
+    const all = [netflix, disney, chatgpt, claude, gemini, youtube];
+    const good = all.filter((r) => r.icon === "🟢").length;
+
+    // 苹果风排版：图标 + 名称左对齐，状态点 + 地区右置，细分隔线分段
+    const row = (emoji, name, r) =>
+      `${emoji} ${name.padEnd(8, " ")}${r.icon}${r.text ? " " + r.text : ""}`;
+    const now = new Date();
+    const clock = `${String(now.getHours()).padStart(2, "0")}:${String(
+      now.getMinutes()
+    ).padStart(2, "0")}`;
+
     const content = [
       ...exit.lines,
-      `${cell("Netflix", netflix)}　${cell("Disney+", disney)}`,
-      `${cell("ChatGPT", chatgpt)}　${cell("Claude", claude)}`,
-      `${cell("Gemini", gemini)}　${cell("YouTube", youtube)}`,
+      "──────────────────",
+      row("🎬", "Netflix", netflix),
+      row("🏰", "Disney+", disney),
+      row("🤖", "ChatGPT", chatgpt),
+      row("🧠", "Claude", claude),
+      row("✨", "Gemini", gemini),
+      row("▶️", "YouTube", youtube),
+      "──────────────────",
+      `🕐 ${clock} 更新 · ${good}/6 可用`,
     ].join("\n");
-
-    const all = [netflix, disney, chatgpt, claude, gemini, youtube];
-    const good = all.filter((r) => r.icon === "✅").length;
 
     $done({
       title: exit.title,
       content,
-      icon: "globe.asia.australia.fill",
-      "icon-color": good === all.length ? "#3CB371" : good >= 3 ? "#DAA520" : "#CC4444",
+      // SF Symbol 地球图标 + 苹果系统色（绿/橙/红）
+      icon: "globe",
+      "icon-color":
+        good === all.length ? "#34C759" : good >= 3 ? "#FF9500" : "#FF3B30",
     });
   } catch (e) {
     $done({
-      title: "🌐 出口检测失败",
+      title: "出口检测失败",
       content: "刷新面板再试一次",
       icon: "exclamationmark.triangle.fill",
-      "icon-color": "#CC4444",
+      "icon-color": "#FF3B30",
     });
   }
 })();

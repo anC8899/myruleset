@@ -4,16 +4,23 @@
 
 - 当前出口 IP、国家/城市、宽带/机房/移动/代理（IPv6 出口与主出口不同时多一行）
 - Netflix、Disney+、ChatGPT、Claude、Gemini、YouTube 是否可用及地区
-  （✅ 可用 / 🟡 部分可用，如仅自制剧、仅网页 / ❌ 不可用 / ❓ 没测出来）
+  （🟢 可用 / 🟡 部分可用，如仅自制剧、仅网页 / 🔴 不可用 / ⚪ 没测出来）
 
-排版示例：
+排版示例（苹果风：SF Symbol 地球图标 + 系统色状态点 + 细分隔线）：
 
 ```
-🇯🇵 出口 JP · Tokyo
-203.0.113.10 · 机房 · Example ISP
-Netflix ✅ JP　Disney+ ✅ JP
-ChatGPT ✅ JP　Claude ✅ JP
-Gemini ✅ JP　YouTube ✅ JP
+🇯🇵 Tokyo · JP
+🛜 203.0.113.10
+🏢 机房 · Example ISP
+──────────────────
+🎬 Netflix 🟢 JP
+🏰 Disney+ 🟢 JP
+🤖 ChatGPT 🟢 JP
+🧠 Claude  🟢 JP
+✨ Gemini  🟢 JP
+▶️ YouTube 🟢 JP
+──────────────────
+🕐 02:31 更新 · 6/6 可用
 ```
 
 ## 安装（Egern）
@@ -32,8 +39,8 @@ https://raw.githubusercontent.com/anC8899/myruleset/main/egern-exit-panel/exit-p
   出口 IP 那行走的是 ip-api.com / ipwho.is 在你规则里的去向。
 - 想测某个具体节点（如 Route64 东京、Enzonic 线），先把相关策略组
   切到那个节点，再刷新面板。
-- ❓ 表示这次没测出来（超时/线路抖动），脚本会自动重试一次，
-  还不行就手动再刷新；❓ 不等于不可用。
+- ⚪ 表示这次没测出来（超时/线路抖动），脚本会自动重试一次，
+  还不行就手动再刷新；⚪ 不等于不可用。
 
 ## 说明
 
