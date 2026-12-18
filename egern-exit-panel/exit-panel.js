@@ -117,7 +117,7 @@ async function checkExit() {
           : "🏠 宽带";
     title = `${flag(cc)} ${main.city || cc} · ${cc}`;
     lines.push(`🛜 ${main.query}`);
-    lines.push(`${type}${main.isp ? " · " + main.isp : ""}`);
+    lines.push(`${type}${main.isp ? " · " + (main.isp.length > 26 ? main.isp.slice(0, 26) + "…" : main.isp) : ""}`);
   } else if (who) {
     const cc = country(who.country_code);
     title = `${flag(cc)} ${who.city || cc} · ${cc}`;
@@ -172,7 +172,20 @@ async function checkNetflix() {
     if (r.blocked) return no();
     if (r.available) return ok(r.region);
   }
-  if (a.error && b.error) return unknown();
+  if (a.error && b.error) {
+    // 影片页在脚本环境里被挡/超时时，用首页兜底确认地区（黄点：只确认地区，未验证片库）
+    try {
+      const home = await request({ url: "https://www.netflix.com/", timeout: 6 });
+      if (/not available in your country|proxy or unblocker/i.test(home.body)) return no();
+      if (home.status === 200) {
+        const region = country(
+          home.body.match(/"requestCountry"\s*:\s*\{\s*"id"\s*:\s*"([a-z]{2})"/i)?.[1]
+        );
+        if (region) return partial(region);
+      }
+    } catch (_) {}
+    return unknown();
+  }
   const original = await probe(80197526);
   if (original.available) return partial("仅自制剧");
   if (original.error) return unknown();

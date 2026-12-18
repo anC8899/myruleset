@@ -5,7 +5,7 @@ author: "anC8899"
 scriptings:
   - generic:
       name: "exit-widget"
-      script_url: "https://raw.githubusercontent.com/anC8899/myruleset/main/egern-exit-panel/exit-widget.js"
+      script_url: "https://raw.githubusercontent.com/anC8899/myruleset/main/egern-exit-panel/exit-widget.js?v=2"
       timeout: 30
 
 widgets:

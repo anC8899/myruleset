@@ -151,7 +151,20 @@ async function checkNetflix() {
     if (r.blocked) return no();
     if (r.available) return ok(r.region);
   }
-  if (a.error && b.error) return unknown();
+  if (a.error && b.error) {
+    // 影片页在脚本环境里被挡/超时时，用首页兜底确认地区（黄点：只确认地区，未验证片库）
+    try {
+      const home = await request({ url: "https://www.netflix.com/", timeout: 6 });
+      if (/not available in your country|proxy or unblocker/i.test(home.body)) return no();
+      if (home.status === 200) {
+        const region = country(
+          home.body.match(/"requestCountry"\s*:\s*\{\s*"id"\s*:\s*"([a-z]{2})"/i)?.[1]
+        );
+        if (region) return partial(region);
+      }
+    } catch (_) {}
+    return unknown();
+  }
   const original = await probe(80197526);
   if (original.available) return partial("仅自制剧");
   if (original.error) return unknown();
@@ -504,7 +517,7 @@ function render(data, family) {
       refreshAfter,
       children: [
         text(`${title} · ${good}/6 可用`, "headline", "semibold", C.text),
-        text(subtitle, "caption1", "regular", C.sub),
+        text(subtitle, "caption1", "regular", C.sub, { textAlign: "left" }),
       ],
     };
   }
@@ -552,8 +565,8 @@ function render(data, family) {
             gap: 1,
             flex: 1,
             children: [
-              text(title, compact ? "headline" : "title3", "bold", C.text),
-              text(subtitle, "caption1", "regular", C.sub),
+              text(title, compact ? "headline" : "title3", "bold", C.text, { textAlign: "left" }),
+              text(subtitle, "caption1", "regular", C.sub, { textAlign: "left" }),
             ],
           },
           {
@@ -571,7 +584,7 @@ function render(data, family) {
         type: "stack",
         height: 1,
         backgroundColor: C.divider,
-        children: [],
+        children: [{ type: "spacer", length: 1 }],
       },
       ...rows,
       { type: "spacer" },
