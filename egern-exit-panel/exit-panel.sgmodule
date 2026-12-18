@@ -1,0 +1,8 @@
+#!name=出口 + 解锁检测（简洁版）
+#!desc=一个面板看当前出口 IP/国家/宽带或机房，以及 Netflix、Disney+、ChatGPT、Claude、Gemini、YouTube 是否可用。测的是当前分流结果，测具体节点先把策略组切过去再刷新。
+
+[Panel]
+ExitPanel = title="🌐 出口检测", content="点击刷新检测", style=info, script-name=exit-panel, update-interval=-1
+
+[Script]
+exit-panel = type=generic, script-path=https://raw.githubusercontent.com/anC8899/myruleset/main/egern-exit-panel/exit-panel.js, script-update-interval=86400, timeout=30
