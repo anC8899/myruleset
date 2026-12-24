@@ -1,0 +1,16 @@
+name: "Google CN 重写"
+description: "把 google.cn 及子域名 307 重定向到 google.com 对应域名"
+icon: "globe"
+
+url_rewrites:
+  - match: '^https?://google\.cn([/?#].*)?$'
+    location: 'https://www.google.com$1'
+    status_code: 307
+  - match: '^https?://([a-z0-9-]+(?:\.[a-z0-9-]+)*)\.google\.cn([/?#].*)?$'
+    location: 'https://$1.google.com$2'
+    status_code: 307
+
+mitm:
+  hostnames:
+    - "google.cn"
+    - "*.google.cn"
